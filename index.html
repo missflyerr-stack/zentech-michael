@@ -801,7 +801,7 @@ projects(){const all=live('projects'),t=today();const cols=PJ.f==='全部'?PST:[
  ${PJ.f!=='全部'?`<button class="btn sm" style="margin-bottom:12px" data-act="pjF" data-s="全部" type="button">顯示全部狀態</button>`:''}
  <div class="board">${cols.map(s=>{const l=all.filter(p=>p.status===s).sort((a,b)=>s==='已結案'?(b.updatedAt||0)-(a.updatedAt||0):(a.next||'9').localeCompare(b.next||'9'));return `<section><div class="colh ${PCLS[s]}">${s}<small>${l.length} 件</small></div>${l.map(pcard).join('')||'<p class="empty">沒有專案</p>'}</section>`}).join('')}</div>`},
 
-money(){const L=ledgers();if(!L.some(x=>x.id===MO.tab))MO.tab='exp';const cur=L.find(x=>x.id===MO.tab);return `${sampleBanner()}<div class="ph"><h2>帳務</h2></div><div class="tabs ledt">${L.map(x=>`<button type="button" class="${MO.tab===x.id?'on':''}" data-act="moTab" data-t="${esc(x.id)}">${esc(x.n)}</button>`).join('')}<button type="button" class="tadd" data-act="ledAdd">${ic('plus')}新增</button><button type="button" class="tadd" data-act="ledEdit">${ic('edit')}修改</button></div>${cur.type==='exp'?expView():incView()}`},
+money(){const L=ledgers();if(!L.some(x=>x.id===MO.tab))MO.tab='exp';const cur=L.find(x=>x.id===MO.tab);return `${sampleBanner()}<div class="ph"><h2>帳務</h2><button class="btn pri" data-act="xlsxAll" type="button">${ic('dl')}一鍵匯出 Excel（${+MO.ym.slice(5)} 月）</button></div><div class="tabs ledt">${L.map(x=>`<button type="button" class="${MO.tab===x.id?'on':''}" data-act="moTab" data-t="${esc(x.id)}">${esc(x.n)}</button>`).join('')}<button type="button" class="tadd" data-act="ledAdd">${ic('plus')}新增</button><button type="button" class="tadd" data-act="ledEdit">${ic('edit')}修改</button></div>${cur.type==='exp'?expView():incView()}`},
 
 settings(){const g=CFG.gh,c=live('clients').length,e=live('events').length;
  return `<div class="ph"><h2>設定與同步</h2></div>${themeCard()}<div class="grid g2">
@@ -817,6 +817,7 @@ settings(){const g=CFG.gh,c=live('clients').length,e=live('events').length;
  </section>
  <section class="card"><h3>${ic('dl')}匯出與備份</h3><p class="small muted" style="margin-bottom:10px">目前共有 ${c} 位客戶、${e} 筆行程、${live('projects').length} 件專案、${live('expenses').length} 筆費用、${live('income').length} 筆入帳紀錄。</p>
   <div class="seg"><button class="btn" type="button" data-act="backup">${ic('dl')}完整備份（JSON）</button><label class="btn">匯入備份<input type="file" accept="application/json,.json" data-chg="importJson" hidden></label></div>
+  <h4 class="sec">一鍵匯出 Excel</h4><p class="small muted" style="margin-bottom:8px">一個 .xlsx 檔，分成費用、入帳、行程、客戶、專案、待辦等工作表。${GH.ok()?'同時會自動存一份到 GitHub 的 reports 資料夾。':''}</p><div class="seg" style="margin-bottom:6px"><button class="btn pri" type="button" data-act="xlsxAll">${ic('dl')}匯出 ${MO.ym.slice(0,4)} 年 ${+MO.ym.slice(5)} 月</button></div>
   <h4 class="sec">匯出 Excel 可開啟的 CSV</h4><div class="seg"><button class="btn sm" type="button" data-act="csvClients">客戶名單</button><button class="btn sm" type="button" data-act="csvEvents">全部行程</button><button class="btn sm" type="button" data-act="csvProjects">專案進度</button><button class="btn sm" type="button" data-act="csvInc">${esc(ledName('inc'))}</button><button class="btn sm" type="button" data-act="gotoMoney" data-tab="exp">月費用報表 →</button></div>
   <h4 class="sec">其他</h4><div class="seg"><button class="btn sm" type="button" data-act="clearSample">清除範例資料</button><button class="btn sm dan" type="button" data-act="resetLocal">清除這台裝置的資料</button></div>
   <p class="small muted" style="margin-top:10px">放假、補假、補行上班依行政院人事行政總處「政府行政機關辦公日曆表」標示（目前有 ${Object.keys(GOV).sort().join('、')} 年資料，新年度公告後會自動更新）；民間企業放假依勞動部規定。傳統節日與農曆由系統計算。</p>
@@ -1030,6 +1031,32 @@ function openProject(id){const p=get('projects',id);if(!p)return;const t=today()
 
 /* ========== 匯出 ========== */
 const stamp=()=>today().replace(/-/g,'');
+/* ---- 一鍵匯出 Excel（SheetJS，需要時才載入） ---- */
+const XLSX_LIB='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+function loadXLSX(){if(window.XLSX)return Promise.resolve(window.XLSX);return new Promise((res,rej)=>{const s=document.createElement('script');s.src=XLSX_LIB;s.onload=()=>res(window.XLSX);s.onerror=()=>rej(new Error('無法載入 Excel 元件，請確認網路連線'));document.head.appendChild(s)})}
+function xlsxSheets(ym){const S=[],[y,m]=ym.split('-'),mm=+m,inMonth=d=>(d||'').startsWith(ym);
+ const sheet=(name,head,rows,widths,total)=>S.push({name:name.replace(/[\\/?*\[\]:]/g,'').slice(0,31),head,rows,widths,total});
+ ledgers().filter(l=>l.type==='exp').forEach(l=>{const xs=live('expenses').filter(e=>(e.ledger||'exp')===l.id&&inMonth(e.date)).sort((a,b)=>a.date.localeCompare(b.date));
+  sheet(`${l.n} ${mm}月`,['日期','類別','品項','說明','金額','付款方式','發票/收據號碼','相關客戶','相關專案','單據張數','已報帳'],xs.map(e=>[e.date,e.cat||'',e.item||'',e.desc||'',+e.amount||0,e.pay||'',e.inv||'',cname(e.client),pname(e.project),(e.imgs||[]).length,e.claimed?'是':'否']),[11,8,10,26,12,9,16,12,18,9,8],['合計','','','',sum(xs,'amount')]);
+  const bc={};xs.forEach(e=>{const k=e.cat||'其他';bc[k]=(bc[k]||0)+(+e.amount||0)});sheet(`${l.n}類別統計 ${mm}月`,['類別','筆數','金額'],Object.entries(bc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,xs.filter(e=>(e.cat||'其他')===k).length,v]),[12,8,14],['合計',xs.length,sum(xs,'amount')])});
+ ledgers().filter(l=>l.type==='inc').forEach(l=>{const xs=live('income').filter(i=>(i.ledger||'inc')===l.id).sort((a,b)=>(a.expect||'9').localeCompare(b.expect||'9'));
+  sheet(l.n,['客戶','專案','項目','金額(含稅)','狀態','報價單號','報價日','發票號碼','開票日','預計入帳日','實際入帳日','本月相關','備註'],xs.map(i=>[cname(i.client),pname(i.project),i.item||'',+i.amount||0,i.status,i.quoteNo||'',i.quoteDate||'',i.invNo||'',i.invDate||'',i.expect||'',i.paid||'',(inMonth(i.expect)||inMonth(i.paid)||inMonth(i.invDate))?'是':'',i.note||'']),[12,18,16,14,10,12,11,14,11,11,11,8,20],['未入帳合計','','',sum(xs.filter(i=>i.status!=='已入帳'),'amount')])});
+ const ev=live('events').filter(e=>inMonth(e.date)).sort((a,b)=>a.date.localeCompare(b.date)||tk(a)-tk(b));
+ sheet(`行程 ${mm}月`,['日期','星期','開始','結束','類型','主題','對象','地點','相關專案','備註'],ev.map(e=>[e.date,WK[pd(e.date).getDay()],e.allday?'全天':(e.late?'凌晨':'')+(e.start||''),e.end||'',catOf(e).n,e.title,whoNames(e).join('、'),e.place||'',pname(e.project),e.note||'']),[11,5,8,8,8,24,16,24,18,24]);
+ const td=live('todos').filter(t=>!t.done||inMonth(t.doneDate));sheet('待辦',['事項','狀態','完成日','加入日'],td.map(t=>[t.text,t.done?'已完成':'未完成',t.doneDate||'',t.created||'']),[34,8,11,11]);
+ sheet('專案進度',['專案','業主','地點','狀態','階段','完成度%','金額','開始','預計完工','下次追蹤','追蹤事項','最新進度'],live('projects').map(p=>{const lg=(p.log||[]).slice().sort((a,b)=>b.d.localeCompare(a.d))[0];return [p.name,cname(p.client),p.site||'',p.status,p.stage,+p.progress||0,+p.amount||0,p.start||'',p.end||'',p.next||'',p.nextNote||'',lg?lg.d+' '+lg.t:'']}),[20,12,14,8,7,8,12,11,11,11,20,28]);
+ sheet('客戶名單',['分類','公司名稱','姓名','暱稱','職稱','重要程度','手機','公司電話','Email','LINE','地址','生日','喜好','備註'],live('clients').sort((a,b)=>(a.cat||'').localeCompare(b.cat||'')||(a.company||'').localeCompare(b.company||'')).map(c=>[c.cat||'未分類',c.company||'',c.name,c.nick||'',c.title||'','★'.repeat(c.star||0),c.mobile||'',c.phone||'',c.email||'',c.line||'',c.addr||'',c.bday||'',c.likes||'',c.note||'']),[9,22,9,8,10,8,13,14,22,12,30,11,24,20]);
+ return S}
+async function exportXlsx(){const ym=MO.ym,[y,m]=ym.split('-');toast('正在產生 Excel…');let X;try{X=await loadXLSX()}catch(e){toast(e.message);return}
+ const wb=X.utils.book_new();const sh=xlsxSheets(ym);
+
+ const cl=sh.find(x=>x.name==='客戶名單');if(cl){const L=live('clients').sort((a,b)=>(a.cat||'').localeCompare(b.cat||'')||(a.company||'').localeCompare(b.company||''));cl.rows=L.map(c=>[c.cat||'未分類',c.company||'',c.name,c.nick||'',c.title||'','★'.repeat(c.star||0),c.mobile||'',c.phone||'',c.email||'',c.line||'',c.addr||'',c.bday||'',c.likes||'',c.note||''])}
+ sh.forEach(t=>{const aoa=[t.head,...t.rows];if(t.total)aoa.push([],t.total);const ws=X.utils.aoa_to_sheet(aoa);ws['!cols']=t.widths.map(w=>({wch:w}));ws['!autofilter']={ref:X.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(1,t.rows.length),c:t.head.length-1}})};X.utils.book_append_sheet(wb,ws,t.name)});
+ const name=`ZEN-工作手冊-${ym}.xlsx`;const out=X.write(wb,{bookType:'xlsx',type:'array'});const blob=new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+ if(GH.ok()){try{const b64=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(blob)});const path='reports/'+name;let sha=null;const g=await GH.get(path);if(g.ok)sha=(await g.json()).sha;const r=await GH.put(path,b64,sha,`${y} 年 ${+m} 月報表`);toast(r.ok?`已下載，並存一份到 GitHub 的 reports 資料夾`:'已下載（存到 GitHub 失敗）')}catch(e){toast('已下載（存到 GitHub 失敗）')}}
+ else toast(`已下載 ${name}`)}
+
 const EX={
  exp(){const l=expList().slice().reverse();const rows=[['日期','類別','品項','說明','金額','付款方式','發票/收據號碼','相關客戶','相關專案','單據張數','已報帳']];l.forEach(e=>rows.push([e.date,e.cat,e.item||'',e.desc,+e.amount||0,e.pay,e.inv,cname(e.client),pname(e.project),(e.imgs||[]).length,e.claimed?'是':'否']));rows.push([],['合計','','',sum(l,'amount')]);download(`ZEN-${ledName(curLed('exp'))}-${MO.ym}.csv`,csv(rows))},
  inc(){const rows=[['客戶','專案','項目','金額(含稅)','狀態','報價單號','報價日','發票號碼','開票日','預計入帳日','實際入帳日','備註']];live('income').filter(i=>(i.ledger||'inc')===curLed('inc')).forEach(i=>rows.push([cname(i.client),pname(i.project),i.item,+i.amount||0,i.status,i.quoteNo,i.quoteDate,i.invNo,i.invDate,i.expect,i.paid,i.note]));download(`ZEN-${ledName(curLed('inc'))}-${stamp()}.csv`,csv(rows))},
@@ -1120,6 +1147,7 @@ const ACT={
  editExp:a=>expForm(get('expenses',a.dataset.id)),
  delExp:async a=>{if(await ask('確定刪除這筆費用？')){removeRec('expenses',a.dataset.id);closeModal();toast('已刪除')}},
  claimAll:async()=>{const l=expList().filter(e=>!e.claimed);if(await ask(`把本月 ${l.length} 筆未報帳費用全部標記為已報帳？`,'標記')){const t=Date.now();l.forEach(e=>{e.claimed=true;e.updatedAt=t});persist();toast('已標記')}},
+ xlsxAll:()=>exportXlsx(),
  expCsv:()=>EX.exp(),expPrint:printExp,
  incF:a=>{MO.f=a.dataset.s;render()},
  newInc:()=>incForm(),
