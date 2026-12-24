@@ -1214,45 +1214,9 @@ const route=()=>{const h=location.hash.slice(1);return VIEWS[h]?h:'today'};
 function render(){applyTheme();applyCats();const v=route();$$('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));$('#view').innerHTML=VIEWS[v]();hydrate($('#view'))}
 window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
 
-function seed(){const t=today(),A=n=>addDays(t,n),S=Date.now(),m=t.slice(0,7);
- const R=r=>({...r,sample:true,updatedAt:S});
- DB.clients=[
-  R({id:'sc1',name:'陳志明',nick:'陳經理',company:'長禾建設',title:'工務經理',cat:'建設端',star:5,mobile:'0912-345-678',email:'chen@example.com',addr:'新北市林口區文化三路一段',bday:'1976-'+A(9).slice(5),likes:'喝烏龍茶、週末打高爾夫；決策快，喜歡先看數字',imgs:[]}),
-  R({id:'sc2',name:'林佳慧',company:'宏碩水電工程',title:'專案經理',cat:'水電端',star:4,mobile:'0928-111-222',addr:'新北市三重區重新路四段',likes:'不吃牛；偏好早上開會，習慣用 LINE 聯絡',imgs:[]}),
-  R({id:'sc3',name:'黃俊傑',company:'台元電機',title:'業務協理',cat:'原廠',star:4,mobile:'0933-456-789',addr:'桃園市龜山區文化一路',likes:'喜歡喝咖啡；每季有新品教育訓練',imgs:[]}),
-  R({id:'sc4',name:'吳淑芬',company:'遠揚營造',title:'採購主任',cat:'建設端',star:3,phone:'03-355-1234',addr:'桃園市桃園區中正路',likes:'重視交期，報價請附規格比較表',imgs:[]}),
-  R({id:'sc5',name:'張家豪',nick:'豪哥',company:'',title:'',cat:'朋友',star:3,mobile:'0955-987-654',likes:'釣魚、手沖咖啡',imgs:[]})];
- DB.projects=[
-  R({id:'sp1',name:'長禾林口 A7 住宅案',client:'sc1',site:'新北市林口區',status:'進行中',stage:'施工',progress:65,amount:8600000,start:A(-90),end:A(120),next:A(5),nextNote:'確認 3F 匯流排吊架位置',log:[{d:A(-6),t:'2F 匯流排吊裝完成'},{d:A(-20),t:'材料進場驗收'}]}),
-  R({id:'sp2',name:'遠揚桃園廠辦',client:'sc4',site:'桃園市',status:'待追蹤',stage:'報價',progress:20,amount:3450000,next:A(-2),nextNote:'追報價回覆',log:[{d:A(-12),t:'送出報價單 Q-1206'}]}),
-  R({id:'sp3',name:'新莊資料中心機房',client:'sc2',site:'新北市新莊區',status:'進行中',stage:'簽約',progress:35,amount:5200000,next:A(12),nextNote:'確認施工排程',log:[]}),
-  R({id:'sp4',name:'三重商辦更新',client:'sc2',site:'新北市三重區',status:'暫停',stage:'洽談',progress:10,next:'',log:[]}),
-  R({id:'sp5',name:'長禾新店案',client:'sc1',site:'新北市新店區',status:'已結案',stage:'結案',progress:100,amount:4100000,log:[{d:A(-15),t:'驗收完成'}]})];
- DB.events=[
-  R({id:'se1',date:t,start:'10:00',end:'11:30',title:'工地會勘 @陳志明',who:['sc1'],place:'新北市林口區文化三路一段',project:'sp1',note:'確認 3F 吊架位置，帶規格書'}),
-  R({id:'se2',date:t,start:'14:00',end:'15:00',title:'報價說明',who:['sc4'],place:'桃園市桃園區中正路',project:'sp2',note:'@吳淑芬 希望看規格比較表'}),
-  R({id:'se3',date:A(1),start:'12:00',end:'13:30',title:'午餐',who:['sc5'],place:'林口三井 Outlet',note:''}),
-  R({id:'se6',kind:'應酬',date:A(2),start:'18:30',end:'21:00',title:'晚餐應酬',who:['sc1','sc3'],place:'台北市中山區南京東路二段',note:'@陳志明 喜歡喝烏龍茶，訂包廂'}),
-  R({id:'se7',kind:'打球',date:A(4),start:'06:30',end:'12:00',title:'打球',who:['sc1'],place:'林口球場',note:''}),
-  R({id:'se8',kind:'活動',date:A(9),start:'10:00',end:'16:00',title:'台灣國際建材展',who:[],place:'南港展覽館',note:''}),
-  R({id:'se4',date:A(3),start:'09:30',end:'12:00',title:'原廠新品教育訓練',who:['sc3'],place:'桃園市龜山區文化一路',note:''}),
-  R({id:'se5',date:A(-5),start:'15:00',end:'16:00',title:'施工排程討論',who:['sc2'],place:'新北市新莊區',project:'sp3',note:''})];
- DB.todos=[R({id:'st1',text:'回覆遠揚吳主任報價問題',done:false,created:t}),R({id:'st2',text:'整理林口案 3F 吊架照片',done:false,created:t}),R({id:'st3',text:'寄規格書給長禾陳經理',done:true,doneDate:t,created:t})];
- DB.expenses=[
-  R({id:'sx1',item:'停車費',date:A(0)<m+'-01'?m+'-01':A(0),cat:'停車',amount:160,desc:'林口工地停車',pay:'現金',project:'sp1',claimed:false,imgs:[]}),
-  R({id:'sx2',item:'午餐',date:m+'-03',cat:'餐費',amount:2380,desc:'與陳經理午餐',pay:'信用卡',client:'sc1',claimed:false,imgs:[],inv:'AB-12345678'}),
-  R({id:'sx3',item:'加油',date:m+'-05',cat:'油資',amount:1200,desc:'加油',pay:'公司卡',claimed:true,imgs:[]}),
-  R({id:'sx4',item:'客戶餐敘',date:m+'-08',cat:'交際',amount:3600,desc:'原廠餐敘',pay:'信用卡',client:'sc3',claimed:false,imgs:[]}),
-  R({id:'sx5',item:'高鐵',date:m+'-10',cat:'交通',amount:1490,desc:'高鐵 台北—台中',pay:'信用卡',claimed:true,imgs:[]})];
- DB.income=[
-  R({id:'si1',client:'sc1',project:'sp1',item:'第二期工程款',amount:2150000,status:'已開發票',quoteNo:'Q-1105',invNo:'ZX-20481357',invDate:A(-8),expect:A(10)}),
-  R({id:'si2',client:'sc2',project:'sp3',item:'簽約金',amount:1200000,status:'待開發票',quoteNo:'Q-1120',expect:A(20)}),
-  R({id:'si3',client:'sc4',project:'sp2',item:'整案報價',amount:3450000,status:'報價中',quoteNo:'Q-1206',quoteDate:A(-12),expect:A(60)}),
-  R({id:'si4',client:'sc1',project:'sp5',item:'尾款',amount:680000,status:'已入帳',invNo:'ZX-20481002',invDate:A(-40),expect:A(-12),paid:A(-12)}),
-  R({id:'si5',client:'sc1',project:'sp1',item:'第一期材料款',amount:420000,status:'已開發票',invNo:'ZX-20480990',invDate:A(-35),expect:A(-5)})];
- ls.set(K.db,DB);META.dirty=true;saveMeta()}
+/* 正式版：不再建立範例資料；舊裝置上殘留的範例資料自動清除（同步到 GitHub 也會一併刪除） */
+(()=>{const t=Date.now();let n=0;COLS.forEach(c=>DB[c].forEach(r=>{if(r.sample&&!r.deleted){Object.keys(r).forEach(k=>{if(k!=='id')delete r[k]});r.deleted=true;r.updatedAt=t;n++}}));if(n){ls.set(K.db,DB);META.dirty=true;saveMeta()}})();
 
-if(firstRun&&!GH.ok())seed();
 render();setSync();
 if(GH.ok())sync();
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&GH.ok())sync()});
